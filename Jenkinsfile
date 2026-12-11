@@ -1,8 +1,10 @@
 pipeline {
     agent any
+
     triggers {
         pollSCM('H/2 * * * *')
     }
+
     stages {
         stage('Перевірка файлів') {
             steps {
@@ -10,11 +12,13 @@ pipeline {
                 sh 'grep -q "<h1>" site/index.html'
             }
         }
+
         stage('Збирання образу') {
             steps {
                 sh 'docker build -t web-ci:$BUILD_NUMBER .'
             }
         }
+
         stage('Тест') {
             steps {
                 sh 'docker run -d --name test-$BUILD_NUMBER web-ci:$BUILD_NUMBER'
@@ -23,6 +27,7 @@ pipeline {
                 echo 'SITE OK'
             }
         }
+
         stage('Деплой') {
             steps {
                 sh '''
@@ -38,6 +43,7 @@ pipeline {
             }
         }
     }
+
     post {
         always {
             sh 'docker rm -f test-$BUILD_NUMBER || true'
