@@ -1,3 +1,4 @@
+
 stages:
   - test
   - deploy
@@ -13,15 +14,21 @@ check:
 deploy:
   stage: deploy
   image: docker:27-cli
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+  services:
+    - name: docker:27-dind
+      alias: docker
   variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
     IMAGE: web-gitlab:$CI_PIPELINE_ID
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
   script:
+    - docker info
     - docker build -t $IMAGE .
     - docker rm -f web-gitlab || true
-    - docker run -d --name web-gitlab --restart unless-stopped -p 8800:80 $IMAGE
+    - docker run -d --name web-gitlab -p 8800:80 $IMAGE
     - sleep 2
-    - INFO="deployed-by=GitLab owner=$OWNER pipeline=$CI_PIPELINE_ID commit=$CI_COMMIT_SHORT_SHA"
+    - INFO="deployed-by=GitLab owner=$GITLAB_USER_LOGIN pipeline=$CI_PIPELINE_ID commit=$CI_COMMIT_SHORT_SHA"
     - docker exec web-gitlab sh -c "echo $INFO > /usr/share/nginx/html/info.txt"
     - echo "DEPLOY OK"
