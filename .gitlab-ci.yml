@@ -14,11 +14,8 @@ check:
 deploy:
   stage: deploy
   image: docker:27-cli
-  services:
-    - name: docker:27-dind
-      alias: docker
   variables:
-    DOCKER_HOST: tcp://docker:2375
+    DOCKER_HOST: unix:///var/run/docker.soc
     DOCKER_TLS_CERTDIR: ""
     IMAGE: web-gitlab:$CI_PIPELINE_ID
   rules:
